@@ -44,13 +44,17 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
+          import os
           from pathlib import Path
-          p = Path("$PROJECT_DIR/app/src/main/java/com/example/pocketagent/AgentAccessibilityService.kt")
-          s = p.read_text()
-          bad = r"append('\\\\n')"
-          if bad not in s:
-              raise SystemExit("Expected broken newline literal not found; stopping safely.")
-          p.write_text(s.replace(bad, "append(10.toChar())"))
+          p = Path(os.environ["PROJECT_DIR"]) / "app/src/main/java/com/example/pocketagent/AgentAccessibilityService.kt"
+          lines = p.read_text().splitlines()
+          for i, line in enumerate(lines):
+              if '.append(" editable=").append(n.isEditable).append(' in line:
+                  lines[i] = '                    .append(" editable=").append(n.isEditable).append(10.toChar())'
+                  break
+          else:
+              raise SystemExit("Expected Kotlin line not found; stopping safely.")
+          p.write_text("\n".join(lines) + "\n")
           print("Patched invalid Kotlin newline literal.")
           PY
 
