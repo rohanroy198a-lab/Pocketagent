@@ -39,6 +39,21 @@ jobs:
           fi
           echo "PROJECT_DIR=$project_dir" >> "$GITHUB_ENV"
 
+      - name: Fix Kotlin newline literal in source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("$PROJECT_DIR/app/src/main/java/com/example/pocketagent/AgentAccessibilityService.kt")
+          s = p.read_text()
+          bad = r"append('\\\\n')"
+          if bad not in s:
+              raise SystemExit("Expected broken newline literal not found; stopping safely.")
+          p.write_text(s.replace(bad, "append(10.toChar())"))
+          print("Patched invalid Kotlin newline literal.")
+          PY
+
       - name: Build debug APK
         run: gradle -p "$PROJECT_DIR" assembleDebug
 
